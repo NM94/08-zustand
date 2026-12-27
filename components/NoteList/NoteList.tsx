@@ -7,10 +7,7 @@ interface NoteListProps {
   onDelete: (id: string) => void;
 }
 
-export default function NoteList({
-  notes,
-  onDelete,
-}: NoteListProps) {
+export default function NoteList({ notes, onDelete }: NoteListProps) {
   return (
     <ul className={css.list}>
       {notes.map((note) => (
@@ -22,14 +19,9 @@ export default function NoteList({
           <div className={css.footer}>
             <span className={css.tag}>{note.tag}</span>
 
-            <Link href={`/notes/${note.id}`}>
-              View details
-            </Link>
+            <Link href={`/notes/${note.id}`}>View details</Link>
 
-            <button
-              className={css.button}
-              onClick={() => onDelete(note.id)}
-            >
+            <button className={css.button} onClick={() => onDelete(note.id)}>
               Delete
             </button>
           </div>

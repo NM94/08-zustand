@@ -1,26 +1,15 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
-import {
-  useQuery,
-  useMutation,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useDebouncedCallback } from 'use-debounce';
 
-import {
-  fetchNotes,
-  deleteNote,
-  createNote,
-} from '../../../../lib/api';
-
-import type { NewNote } from '@/types/note';
+import { fetchNotes, deleteNote } from '../../../../lib/api';
 
 import NoteList from '../../../../components/NoteList/NoteList';
 import SearchBox from '../../../../components/SearchBox/SearchBox';
 import Pagination from '../../../../components/Pagination/Pagination';
-import Modal from '../../../../components/Modal/Modal';
-import NoteForm from '../../../../components/NoteForm/NoteForm';
 
 import css from './NotesPage.module.css';
 
@@ -36,15 +25,11 @@ export default function NotesClient({ tag }: NotesClientProps) {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [inputValue, setInputValue] = useState('');
-  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const debouncedSearch = useDebouncedCallback(
-    (value: string) => {
-      setSearch(value);
-      setPage(1);
-    },
-    500,
-  );
+  const debouncedSearch = useDebouncedCallback((value: string) => {
+    setSearch(value);
+    setPage(1);
+  }, 500);
 
   const handleSearchChange = (value: string) => {
     setInputValue(value);
@@ -71,83 +56,31 @@ export default function NotesClient({ tag }: NotesClientProps) {
     },
   });
 
-  const createMutation = useMutation({
-    mutationFn: createNote,
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['notes'],
-      });
-
-      setPage(1);
-      setIsModalOpen(false);
-    },
-  });
-
   const handleDelete = (id: string) => {
     deleteMutation.mutate(id);
-  };
-
-  const handleCreate = (values: NewNote) => {
-    createMutation.mutate(values);
   };
 
   return (
     <main className={css.app}>
       <header className={css.toolbar}>
-        <SearchBox
-          value={inputValue}
-          onChange={handleSearchChange}
-        />
+        <SearchBox value={inputValue} onChange={handleSearchChange} />
 
         {data && data.totalPages > 1 && (
-          <Pagination
-            pageCount={data.totalPages}
-            currentPage={page}
-            onPageChange={setPage}
-          />
+          <Pagination pageCount={data.totalPages} currentPage={page} onPageChange={setPage} />
         )}
 
-        <button
-          className={css.button}
-          onClick={() => setIsModalOpen(true)}
-        >
+        <Link href="/notes/action/create" className={css.button}>
           Create note +
-        </button>
+        </Link>
       </header>
 
       {isLoading && <p>Loading notes...</p>}
 
-      {isError && (
-        <p>Something went wrong while loading notes.</p>
-      )}
+      {isError && <p>Something went wrong while loading notes.</p>}
 
-      {data && data.notes.length > 0 && (
-        <NoteList
-          notes={data.notes}
-          onDelete={handleDelete}
-        />
-      )}
+      {data && data.notes.length > 0 && <NoteList notes={data.notes} onDelete={handleDelete} />}
 
-      {data && data.notes.length === 0 && (
-        <p>No notes found.</p>
-      )}
-
-      {isModalOpen && (
-        <Modal onClose={() => setIsModalOpen(false)}>
-          <NoteForm
-            onSubmit={handleCreate}
-            onCancel={() => setIsModalOpen(false)}
-          />
-        </Modal>
-      )}
-
-      {createMutation.isError && (
-        <p>Failed to create note. Please try again.</p>
-      )}
-
-      {deleteMutation.isError && (
-        <p>Failed to delete note. Please try again.</p>
-      )}
+      {data && data.notes.length === 0 && <p>No notes found.</p>}
     </main>
   );
 }

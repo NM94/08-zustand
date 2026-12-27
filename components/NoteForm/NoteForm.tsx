@@ -1,107 +1,111 @@
-import { useFormik } from 'formik';
-import * as Yup from 'yup';
+'use client';
 
-import type { NoteTag } from '../../types/note';
-import type { NewNote } from '../../types/note';
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+
+import { createNote } from '@/lib/api';
+import { useNoteStore } from '@/lib/store/noteStore';
+import type { NewNote } from '@/types/note';
 
 import css from './NoteForm.module.css';
 
-interface NoteFormProps {
-  onSubmit: (values: NewNote) => void | Promise<void>;
-  onCancel: () => void;
-}
+export default function NoteForm() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
 
-const validationSchema = Yup.object({
-  title: Yup.string()
-    .min(3, 'Title must be at least 3 characters')
-    .max(50, 'Title must be at most 50 characters')
-    .required('Title is required'),
+  const draft = useNoteStore((state) => state.draft);
+  const setDraft = useNoteStore((state) => state.setDraft);
+  const clearDraft = useNoteStore((state) => state.clearDraft);
 
-  content: Yup.string().max(500, 'Content must be at most 500 characters'),
+  const [form, setForm] = useState<NewNote>(draft);
 
-  tag: Yup.mixed<NoteTag>()
-    .oneOf(['Todo', 'Work', 'Personal', 'Meeting', 'Shopping'])
-    .required('Tag is required'),
-});
+  useEffect(() => {
+    setForm(draft);
+  }, [draft]);
 
-export default function NoteForm({ onSubmit, onCancel }: NoteFormProps) {
-  const formik = useFormik<NewNote>({
-    initialValues: {
-      title: '',
-      content: '',
-      tag: 'Todo',
+  const mutation = useMutation({
+    mutationFn: createNote,
+
+    onSuccess: () => {
+      clearDraft();
+      queryClient.invalidateQueries({ queryKey: ['notes'] });
+      router.back();
     },
-    validationSchema,
-    onSubmit,
   });
 
+  const handleChange = (
+    event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
+  ) => {
+    const { name, value } = event.target;
+
+    const updatedDraft: NewNote = {
+      ...form,
+      [name]: value,
+    } as NewNote;
+
+    setForm(updatedDraft);
+    setDraft(updatedDraft);
+  };
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    mutation.mutate(form);
+  };
+
+  const handleCancel = () => {
+    router.back();
+  };
+
   return (
-    <form className={css.form} onSubmit={formik.handleSubmit}>
+    <form className={css.form} onSubmit={handleSubmit}>
       <div className={css.formGroup}>
         <label htmlFor="title">Title</label>
-
         <input
           id="title"
-          type="text"
           name="title"
+          type="text"
           className={css.input}
-          value={formik.values.title}
-          onChange={formik.handleChange}
-          onBlur={formik.handleBlur}
+          value={form.title}
+          onChange={handleChange}
+          required
+          minLength={3}
+          maxLength={50}
         />
-
-        {formik.touched.title && formik.errors.title && (
-          <span className={css.error}>{formik.errors.title}</span>
-        )}
       </div>
 
       <div className={css.formGroup}>
         <label htmlFor="content">Content</label>
-
         <textarea
           id="content"
           name="content"
           rows={8}
           className={css.textarea}
-          value={formik.values.content}
-          onChange={formik.handleChange}
-          onBlur={formik.handleBlur}
+          value={form.content}
+          onChange={handleChange}
+          maxLength={500}
         />
-
-        {formik.touched.content && formik.errors.content && (
-          <span className={css.error}>{formik.errors.content}</span>
-        )}
       </div>
 
       <div className={css.formGroup}>
         <label htmlFor="tag">Tag</label>
-
-        <select
-          id="tag"
-          name="tag"
-          className={css.select}
-          value={formik.values.tag}
-          onChange={formik.handleChange}
-          onBlur={formik.handleBlur}
-        >
+        <select id="tag" name="tag" className={css.select} value={form.tag} onChange={handleChange}>
           <option value="Todo">Todo</option>
           <option value="Work">Work</option>
           <option value="Personal">Personal</option>
           <option value="Meeting">Meeting</option>
           <option value="Shopping">Shopping</option>
         </select>
-
-        {formik.touched.tag && formik.errors.tag && (
-          <span className={css.error}>{formik.errors.tag}</span>
-        )}
       </div>
 
+      {mutation.isError && <p className={css.error}>Failed to create note. Please try again.</p>}
+
       <div className={css.actions}>
-        <button type="button" className={css.cancelButton} onClick={onCancel}>
+        <button type="button" className={css.cancelButton} onClick={handleCancel}>
           Cancel
         </button>
 
-        <button type="submit" className={css.submitButton} disabled={formik.isSubmitting}>
+        <button type="submit" className={css.submitButton} disabled={mutation.isPending}>
           Create note
         </button>
       </div>

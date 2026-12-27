@@ -1,8 +1,5 @@
-import {
-  HydrationBoundary,
-  QueryClient,
-  dehydrate,
-} from '@tanstack/react-query';
+import type { Metadata } from 'next';
+import { HydrationBoundary, QueryClient, dehydrate } from '@tanstack/react-query';
 import { notFound } from 'next/navigation';
 
 import NotesClient from './Notes.client';
@@ -11,21 +8,38 @@ import type { NoteTag } from '@/types/note';
 
 const PER_PAGE = 12;
 
-const tags: NoteTag[] = [
-  'Work',
-  'Personal',
-  'Meeting',
-  'Shopping',
-  'Todo',
-];
+const tags: NoteTag[] = ['Work', 'Personal', 'Meeting', 'Shopping', 'Todo'];
 
 interface FilteredNotesPageProps {
   params: Promise<{ slug: string[] }>;
 }
 
-export default async function FilteredNotesPage({
-  params,
-}: FilteredNotesPageProps) {
+export async function generateMetadata({ params }: FilteredNotesPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const selectedTag = slug[0];
+
+  const filterName = selectedTag === 'all' ? 'All notes' : selectedTag;
+
+  const title = `${filterName} notes | NoteHub`;
+  const description = `Browse and manage ${filterName.toLowerCase()} notes in NoteHub.`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url: `https://notehub.app/notes/filter/${selectedTag}`,
+      images: [
+        {
+          url: 'https://ac.goit.global/fullstack/react/notehub-og-meta.jpg',
+        },
+      ],
+    },
+  };
+}
+
+export default async function FilteredNotesPage({ params }: FilteredNotesPageProps) {
   const { slug } = await params;
 
   if (slug.length !== 1) {
@@ -34,17 +48,11 @@ export default async function FilteredNotesPage({
 
   const selectedTag = slug[0];
 
-  if (
-    selectedTag !== 'all' &&
-    !tags.includes(selectedTag as NoteTag)
-  ) {
+  if (selectedTag !== 'all' && !tags.includes(selectedTag as NoteTag)) {
     notFound();
   }
 
-  const tag =
-    selectedTag === 'all'
-      ? undefined
-      : selectedTag;
+  const tag = selectedTag === 'all' ? undefined : selectedTag;
 
   const queryClient = new QueryClient();
 

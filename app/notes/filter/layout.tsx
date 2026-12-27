@@ -5,19 +5,12 @@ interface FilterLayoutProps {
   sidebar: React.ReactNode;
 }
 
-export default function FilterLayout({
-  children,
-  sidebar,
-}: FilterLayoutProps) {
+export default function FilterLayout({ children, sidebar }: FilterLayoutProps) {
   return (
     <div className={css.container}>
-      <aside className={css.sidebar}>
-        {sidebar}
-      </aside>
+      <aside className={css.sidebar}>{sidebar}</aside>
 
-      <div className={css.notesWrapper}>
-        {children}
-      </div>
+      <div className={css.notesWrapper}>{children}</div>
     </div>
   );
 }

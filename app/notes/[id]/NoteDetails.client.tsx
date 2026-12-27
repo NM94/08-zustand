@@ -38,9 +38,7 @@ export default function NoteDetailsClient() {
 
           <p className={css.content}>{note.content}</p>
 
-          <p className={css.date}>
-            Created: {new Date(note.createdAt).toLocaleDateString()}
-          </p>
+          <p className={css.date}>Created: {new Date(note.createdAt).toLocaleDateString()}</p>
         </div>
       </div>
     </main>

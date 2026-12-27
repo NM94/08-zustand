@@ -5,10 +5,7 @@ interface FilterErrorProps {
   reset: () => void;
 }
 
-export default function FilterError({
-  error,
-  reset,
-}: FilterErrorProps) {
+export default function FilterError({ error, reset }: FilterErrorProps) {
   return (
     <div>
       <h2>Something went wrong!</h2>

@@ -5,10 +5,7 @@ interface NoteDetailsErrorProps {
   reset: () => void;
 }
 
-export default function NoteDetailsError({
-  error,
-  reset,
-}: NoteDetailsErrorProps) {
+export default function NoteDetailsError({ error, reset }: NoteDetailsErrorProps) {
   return (
     <div>
       <p>Could not fetch note details. {error.message}</p>
